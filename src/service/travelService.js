@@ -1,7 +1,7 @@
 // ✅第一行！！dotenv必须放在全部import最前面，ESM import会提升
 import "dotenv/config";
 import { ChatOpenAI } from "@langchain/openai";
-import { HumanMessage } from "@langchain/core/messages";
+import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
 class TravelService {
   constructor() {
@@ -155,6 +155,36 @@ class TravelService {
       "}\n\n" +
       "请确保JSON格式正确，可以被解析。";
     return [new HumanMessage(template)];
+  }
+
+  async chat(message, streamCallback) {
+    // 组装参数
+    const messages = [
+      new SystemMessage(
+        "你是一个友好的旅游助手，请用中文回答用户关于旅游的问题",
+      ),
+      new HumanMessage(message),
+    ];
+    // 调用大模型
+    try {
+      const stream = await this.llm.stream(messages);
+      
+      let fullResponse = "";
+      // 处理流
+      for await (const chunk of stream) {
+        const content = chunk.content || "";
+        if (content.trim() === "") continue;
+        fullResponse += content;
+        if (streamCallback) streamCallback(content);
+      }
+      return fullResponse;
+    } catch (error) {
+      console.error("大模型调用异常：", error);
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
   }
 }
 export default new TravelService();

@@ -12,8 +12,13 @@ router.post("/recommend", async (req, res) => {
   res.json(result);
 });
 
-router.post("/chat", (req, res) => {
-  createStreamResponse(res);
+router.post("/chat", async (req, res) => {
+  const streamResponse = createStreamResponse(res);
+  const result = await travelService.chat(req.body.message, (chunk)=>{
+    streamResponse.send({type:'chunk',data:chunk});
+  });
+  streamResponse.send({type:'complete',data:result});
+  streamResponse.end();
 });
 
 export default router;
